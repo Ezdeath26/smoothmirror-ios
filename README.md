@@ -1,4 +1,4 @@
-![SmoothMirror iOS Thumbnail](assets/thumbnail.png)
+![SmoothMirror iOS Thumbnail](assets/thumbnail.webp)
 
 # SmoothMirror iOS
 
