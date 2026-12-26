@@ -1,4 +1,4 @@
-name: Build SmoothMirror iOS
+name: Build SmoothMirror iOS (Windows)
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   build-windows:
@@ -37,37 +40,4 @@ jobs:
         with:
           name: SmoothMirror-iOS-Windows-MSI
           path: installer/*.msi
-          if-no-files-found: error
-
-  build-macos:
-    name: macOS DMG Image
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          pip3 install -r requirements.txt
-
-      - name: Verify syntax
-        run: python3 -m py_compile smoothmirror_ios.py
-
-      - name: Build macOS DMG
-        run: |
-          chmod +x build_macos_dmg.sh
-          ./build_macos_dmg.sh
-
-      - name: Upload DMG artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: SmoothMirror-iOS-macOS-DMG
-          path: installer/SmoothMirrorIOS.dmg
           if-no-files-found: error

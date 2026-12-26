@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SmoothMirror iOS — Dark Cyan HUD AirPlay 60-FPS Screen-Mirroring Launcher
+SmoothMirror iOS — Dark Cyan HUD AirPlay 60-FPS Screen-Mirroring Launcher for Windows
 Strictly for iOS & iPadOS devices (Tested on iPhone 13), powered by UxPlay & GStreamer.
 
 Author: Ezdeath26 (https://github.com/Ezdeath26)
@@ -82,13 +82,8 @@ def resolve_asset(filename: str) -> Path | None:
 
 
 def get_os_label() -> str:
-    """Return a clean human-readable OS name."""
-    sys_name = platform.system()
-    if sys_name == "Darwin":
-        return "macOS"
-    if sys_name == "Windows":
-        return "Windows"
-    return sys_name or "Unknown OS"
+    """Return the Windows host OS label."""
+    return f"Windows {platform.release()}" if platform.release() else "Windows"
 
 
 def get_local_ipv4() -> str:
@@ -117,19 +112,14 @@ def get_local_ipv4() -> str:
 
 def find_uxplay() -> str | None:
     """
-    Locate the uxplay executable.
-    On Windows: checks ./bin/uxplay.exe and ./bin/uxplay-windows.exe first,
+    Locate the uxplay executable on Windows.
+    Checks ./bin/uxplay.exe and ./bin/uxplay-windows.exe first,
     then falls back to shutil.which('uxplay') and shutil.which('uxplay-windows').
-    On macOS: checks ./bin/uxplay then falls back to shutil.which('uxplay').
     """
     base_dir = get_base_dir()
     cwd = Path.cwd()
-    if platform.system() == "Windows":
-        binary_names = ("uxplay.exe", "uxplay-windows.exe")
-        which_names = ("uxplay", "uxplay-windows")
-    else:
-        binary_names = ("uxplay",)
-        which_names = ("uxplay",)
+    binary_names = ("uxplay.exe", "uxplay-windows.exe")
+    which_names = ("uxplay", "uxplay-windows")
 
     for root in (base_dir, cwd):
         for name in binary_names:
@@ -146,17 +136,15 @@ def find_uxplay() -> str | None:
 
 
 def _ui_font(size: int, weight: str = "normal") -> tuple[str, int, str] | tuple[str, int]:
-    family = "Segoe UI" if platform.system() == "Windows" else "SF Pro Text"
     if weight == "normal":
-        return (family, size)
-    return (family, size, weight)
+        return ("Segoe UI", size)
+    return ("Segoe UI", size, weight)
 
 
 def _mono_font(size: int, weight: str = "normal") -> tuple[str, int, str] | tuple[str, int]:
-    family = "Consolas" if platform.system() == "Windows" else "Menlo"
     if weight == "normal":
-        return (family, size)
-    return (family, size, weight)
+        return ("Consolas", size)
+    return ("Consolas", size, weight)
 
 
 class SmoothMirrorHUD(tk.Tk):
@@ -192,14 +180,13 @@ class SmoothMirrorHUD(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _load_app_icon(self) -> None:
-        """Apply assets/smoothmirror.ico on Windows and assets/logo.png as window icon."""
-        if platform.system() == "Windows":
-            ico_path = resolve_asset("smoothmirror.ico")
-            if ico_path is not None:
-                try:
-                    self.iconbitmap(default=str(ico_path))
-                except tk.TclError:
-                    pass
+        """Apply assets/smoothmirror.ico and assets/logo.png as window icon."""
+        ico_path = resolve_asset("smoothmirror.ico")
+        if ico_path is not None:
+            try:
+                self.iconbitmap(default=str(ico_path))
+            except tk.TclError:
+                pass
 
         png_path = resolve_asset("logo.png")
         if png_path is not None:
@@ -713,7 +700,7 @@ class SmoothMirrorHUD(tk.Tk):
         ).pack(fill=tk.X, pady=(0, 8))
 
         items = [
-            "1. 5 GHz Wi-Fi Band: Connect both your iPhone/iPad and PC/Mac to the same 5 GHz Wi-Fi network (avoid 2.4 GHz congestion; Ethernet on PC is ideal).",
+            "1. 5 GHz Wi-Fi Band: Connect both your iPhone/iPad and Windows PC to the same 5 GHz Wi-Fi network (avoid 2.4 GHz congestion; Ethernet on PC is ideal).",
             "2. Disable iOS Low Power Mode: Open Settings -> Battery -> turn OFF Low Power Mode so iOS does not throttle AirPlay 60 FPS encoding.",
             "3. Apple Bonjour Active (Windows): Ensure Apple Bonjour / mDNSResponder is installed and running so your iPhone/iPad discovers the AirPlay receiver.",
             "4. Windows Firewall & Port 5353 (mDNS): Allow uxplay / SmoothMirror iOS through Windows Defender Firewall (Private Network) and UDP port 5353.",
@@ -782,19 +769,14 @@ class SmoothMirrorHUD(tk.Tk):
             self._append_log("[HUD] Engine check failed: uxplay binary missing.")
             messagebox.showwarning(
                 "UxPlay Binary Missing",
-                "Could not locate uxplay.exe / uxplay-windows.exe (Windows) or uxplay (macOS).\n\nPlace it in ./bin/ or install UxPlay + GStreamer on PATH.",
+                "Could not locate uxplay.exe or uxplay-windows.exe.\n\nPlace it in ./bin/ or install UxPlay + GStreamer on PATH.",
                 parent=self,
             )
 
     def _open_install_folder(self) -> None:
         target = get_base_dir()
         try:
-            if platform.system() == "Windows":
-                os.startfile(str(target))
-            elif platform.system() == "Darwin":
-                subprocess.Popen(["open", str(target)])
-            else:
-                subprocess.Popen(["xdg-open", str(target)])
+            os.startfile(str(target))
         except Exception as exc:
             self._append_log(f"[HUD] Could not open folder: {exc}")
 
@@ -807,7 +789,7 @@ class SmoothMirrorHUD(tk.Tk):
                 parent=self,
             )
             return
-        cmd_str = subprocess.list2cmdline(cmd) if platform.system() == "Windows" else " ".join(cmd)
+        cmd_str = subprocess.list2cmdline(cmd)
         self.clipboard_clear()
         self.clipboard_append(cmd_str)
         self._append_log(f"[HUD] Copied command to clipboard: {cmd_str}")
@@ -888,16 +870,11 @@ class SmoothMirrorHUD(tk.Tk):
 
         cmd = self._build_command()
         if cmd is None:
-            bin_hint = (
-                "bin\\uxplay.exe or bin\\uxplay-windows.exe"
-                if platform.system() == "Windows"
-                else "bin/uxplay"
-            )
             messagebox.showerror(
                 "UxPlay Not Found",
                 (
                     "Could not find the UxPlay AirPlay receiver binary.\n\n"
-                    f"1. Place uxplay in: {bin_hint}\n"
+                    "1. Place uxplay.exe or uxplay-windows.exe in: bin\\\n"
                     "2. Or install UxPlay + GStreamer and ensure 'uxplay' is on your PATH."
                 ),
                 parent=self,
@@ -912,7 +889,7 @@ class SmoothMirrorHUD(tk.Tk):
             "text": True,
             "bufsize": 1,
         }
-        if platform.system() == "Windows" and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        if hasattr(subprocess, "CREATE_NO_WINDOW"):
             popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
 
         try:
